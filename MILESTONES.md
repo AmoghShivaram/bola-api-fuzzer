@@ -1,2 +1,3 @@
 - Milestone 1: Completed and verified for `bola-api-fuzzer`.
 - Milestone 2: Completed and verified for `bola-api-fuzzer`.
+- Milestone 3: Completed and verified for `bola-api-fuzzer`.
