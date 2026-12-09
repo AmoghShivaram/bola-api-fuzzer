@@ -3,3 +3,4 @@
 - Milestone 3: Completed and verified for `bola-api-fuzzer`.
 - Milestone 4: Completed and verified for `bola-api-fuzzer`.
 - Milestone 5: Completed and verified for `bola-api-fuzzer`.
+- Milestone 6: Completed and verified for `bola-api-fuzzer`.
