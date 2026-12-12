@@ -6,3 +6,4 @@
 - Milestone 6: Completed and verified for `bola-api-fuzzer`.
 - Dec 12 Sprint #1: Verified `bola-api-fuzzer` checks.
 - Dec 12 Sprint #2: Verified `bola-api-fuzzer` checks.
+- Dec 12 Sprint #3: Verified `bola-api-fuzzer` checks.
