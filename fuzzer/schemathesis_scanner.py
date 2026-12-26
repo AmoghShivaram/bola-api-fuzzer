@@ -110,7 +110,7 @@ def _seed_owner_resource(
         if body
         else create_op.Case()
     )
-    resp = create_case.call(headers=swap_authorization_header(owner))
+    resp = create_case.call(headers=swap_authorization_header({}, owner))
     if not (200 <= resp.status_code < 300):
         raise RuntimeError(
             f"Failed to seed owner resource via {create_op.method.upper()} {create_op.path}: HTTP {resp.status_code}"
@@ -160,7 +160,8 @@ def scan_openapi_with_schemathesis(
         resolved_path = op.path.replace(f"{{{param_name}}}", resource_id)
 
         case = op.Case(path_parameters={param_name: resource_id})
-        resp = case.call(headers=swap_authorization_header(attacker))
+        owner_headers = swap_authorization_header({}, owner)
+        resp = case.call(headers=swap_authorization_header(owner_headers, attacker))
 
         if 200 <= resp.status_code < 300:
             cvss_score, severity = compute_cvss_for_bola(method)
