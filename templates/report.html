@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BOLA API Fuzzer - {{ target_name }}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --high-bg: #fee2e2;
+      --high-fg: #991b1b;
+      --medium-bg: #fef3c7;
+      --medium-fg: #92400e;
+      --low-bg: #e0f2fe;
+      --low-fg: #075985;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 2rem;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    h1 {
+      margin: 0 0 0.5rem 0;
+      font-size: 1.5rem;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+    .toolbar {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .toolbar input,
+    .toolbar select {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: var(--card);
+      color: var(--text);
+    }
+    .toolbar input {
+      flex: 1;
+      min-width: 240px;
+    }
+    .finding {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .finding-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+    .endpoint {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      font-size: 1rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .severity-high, .severity-critical {
+      background: var(--high-bg);
+      color: var(--high-fg);
+    }
+    .severity-medium {
+      background: var(--medium-bg);
+      color: var(--medium-fg);
+    }
+    .severity-low, .severity-info {
+      background: var(--low-bg);
+      color: var(--low-fg);
+    }
+    .details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.5rem 1rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+    pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      margin: 0;
+    }
+    .empty {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>OWASP API1:2023 BOLA Security Report</h1>
+      <p class="meta">
+        Target: <strong>{{ target_name }}</strong> | Total Findings: <strong id="visible-count">{{ total }}</strong>
+      </p>
+    </header>
+
+    <div class="toolbar">
+      <input id="search-input" type="search" placeholder="Filter by endpoint, method, or user..." aria-label="Filter findings">
+      <select id="severity-filter" aria-label="Filter by severity">
+        <option value="all">All Severities</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+      </select>
+    </div>
+
+    {% if findings %}
+      <div id="findings-list">
+        {% for finding in findings %}
+          <article class="finding" data-severity="{{ finding.severity | lower }}" data-search="{{ finding.method | lower }} {{ finding.endpoint | lower }} {{ finding.owner_user | lower }} {{ finding.attacker_user | lower }}">
+            <div class="finding-header">
+              <span class="endpoint">{{ finding.method }} {{ finding.endpoint }}</span>
+              <span class="badge severity-{{ finding.severity | lower }}">
+                CVSS {{ finding.cvss_score }} ({{ finding.severity }})
+              </span>
+            </div>
+            <div class="details">
+              <div>Resource ID: <code>{{ finding.resource_id }}</code></div>
+              <div>HTTP Status: <strong>{{ finding.status_code }}</strong></div>
+              <div>Owner Tenant: <strong>{{ finding.owner_user }}</strong></div>
+              <div>Attacker Tenant: <strong>{{ finding.attacker_user }}</strong></div>
+            </div>
+            <pre><code>{{ finding.curl_command }}</code></pre>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">No cross-tenant BOLA findings were detected for {{ target_name }}.</div>
+    {% endif %}
+  </div>
+
+  <script>
+    (function () {
+      const searchInput = document.getElementById("search-input");
+      const severityFilter = document.getElementById("severity-filter");
+      const countEl = document.getElementById("visible-count");
+      const cards = Array.from(document.querySelectorAll(".finding"));
+
+      function applyFilter() {
+        const term = (searchInput.value || "").trim().toLowerCase();
+        const sev = severityFilter.value;
+        let visible = 0;
+
+        for (const card of cards) {
+          const cardSev = card.dataset.severity || "";
+          const haystack = card.dataset.search || "";
+          const matchesSev = sev === "all" || cardSev === sev;
+          const matchesTerm = !term || haystack.includes(term);
+          const show = matchesSev && matchesTerm;
+          card.style.display = show ? "" : "none";
+          if (show) {
+            visible += 1;
+          }
+        }
+        if (countEl) {
+          countEl.textContent = String(visible);
+        }
+      }
+
+      if (searchInput && severityFilter) {
+        searchInput.addEventListener("input", applyFilter);
+        severityFilter.addEventListener("change", applyFilter);
+      }
+    })();
+  </script>
+</body>
+</html>
