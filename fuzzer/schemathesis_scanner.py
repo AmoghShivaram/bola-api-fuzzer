@@ -105,7 +105,11 @@ def _seed_owner_resource(
     body: dict[str, Any],
 ) -> str:
     """Create a fresh owner-scoped resource via a Schemathesis Case and return its ID."""
-    create_case = create_op.make_case(body=body) if body else create_op.make_case()
+    create_case = (
+        create_op.Case(body=body, media_type="application/json")
+        if body
+        else create_op.Case()
+    )
     resp = create_case.call(headers=swap_authorization_header(owner))
     if not (200 <= resp.status_code < 300):
         raise RuntimeError(
@@ -155,7 +159,7 @@ def scan_openapi_with_schemathesis(
         method = op.method.upper()
         resolved_path = op.path.replace(f"{{{param_name}}}", resource_id)
 
-        case = op.make_case(path_parameters={param_name: resource_id})
+        case = op.Case(path_parameters={param_name: resource_id})
         resp = case.call(headers=swap_authorization_header(attacker))
 
         if 200 <= resp.status_code < 300:
